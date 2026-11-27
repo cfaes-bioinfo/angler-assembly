@@ -1,0 +1,18 @@
+# Coordinate corrections applied to the MitoHiFi mitogenome annotation by
+# scripts/mito-release.py --recoord, after --drop and --rename. One
+# 'start-end newstart-newend' per line (old coordinates as in
+# results/mitohifi/final_mitogenome.gb); '#' starts a comment.
+
+# CYTB. MitoFinder called 17056-17769 (714 bp, 238 aa), which begins mid-gene at
+# GCA - not a start codon - and is 427 bp short of the 1141 bp CYTB of every
+# other vertebrate. The full gene is present in the assembly: blastn of the
+# congener's CYTB (NC_013871.1, 15203-16343) against our mitogenome hits
+# 16630-17770 over its full 1141 bp at 99.3% identity, and that ORF translates
+# (transl_table=2) to 380 aa starting ATG with no internal stops, ending flush
+# against tRNA-Thr at 17771. All 12 other CDSs match the congener within 1-8 bp.
+#
+# The 5' end of CYTB sits inside a 252-bp tandem duplication (self-blastn:
+# 16072-16447 vs 16324-16700, 97.6%) - the same array that carries the two
+# degenerate tRNA-Glu copies dropped in config/mito-drop.txt - and MitoFinder's
+# call simply starts after the repeat.
+17056-17769 16630-17770

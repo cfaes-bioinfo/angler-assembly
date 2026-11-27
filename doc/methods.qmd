@@ -1,0 +1,266 @@
+---
+title: "Genome assembly and annotation of the deep-sea anglerfish *Oneirodes acanthias*"
+subtitle: "Methods"
+author: "Jelmer Poelstra"
+date: today
+date-format: "D MMMM YYYY"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    toc-location: left
+    number-sections: true
+    theme: cosmo
+    embed-resources: true
+    css: report.css
+bibliography: references.bib
+link-citations: true
+---
+
+------
+
+<br>
+
+## Read preprocessing and genome profiling
+
+Sequencing produced 2,481,853 PacBio HiFi reads totalling 39.50 Gb (mean length
+15.9 kb, read N50 16.7 kb), with a median read quality of Q39 —
+approximately 58.6x coverage of the final assembly. (The facility's PacBio
+report gives 39.63 Gb across 2,490,118 reads for the whole SMRT cell, prior to
+barcode demultiplexing.)
+
+HiFi reads were extracted from the instrument's BAM file with `bam2fastq` from pbtk
+v3.5.0 [@pbtk].
+We screened for residual SMRTbell adapter and primer sequences with Cutadapt v5.2
+[@martin2011] using the two PacBio adapter/primer sequences from NCBI UniVec
+at a maximum error rate of 0.03 and a minimum match of 44 bp (blunt adapter) or
+34 bp (C2 primer); no reads matched. Reads were also screened taxonomically
+with Kraken2 v2.1.6 [@wood2019] against the PlusPFP database (2026-06-26 build).
+
+Canonical 21-mers were counted with KMC v3.2.4 [@kokot2017] and the resulting
+histogram fitted with GenomeScope2 v2.1.0 [@ranallobenavidez2020] to estimate
+haploid genome size, heterozygosity, and read error rate.
+
+## Genome assembly
+
+Contigs were assembled with hifiasm v0.25.0 [@cheng2021] in HiFi-only mode
+(`-l 3 --n-hap 2 --telo-m CCCTAA`), i.e. with hifiasm's own duplicate
+purging enabled and the canonical vertebrate telomeric motif supplied.
+Only the primary contig assembly (`bp.p_ctg`) was used for downstream analysis and
+annotation; the two haplotype-resolved assemblies were not further analyzed.
+
+## Decontamination and haplotig purging
+
+Three independent screens were applied to the primary assembly before purging.
+First, NCBI FCS-GX v0.5.5 [@astashyn2024] was run against the full GX database
+with `--tax_id 242955` (*O. acanthias*) to identify contaminant sequences.
+Second, the de-novo mitogenome (below) was aligned to the assembly with `blastn`
+(BLAST+ v2.17.0; @camacho2009) to identify contigs representing the mitochondrion
+rather than the nuclear genome.
+Third, reads were mapped back with minimap2 v2.31 (`-x map-hifi`; @li2018)
+and per-contig depth and breadth of coverage computed with `samtools coverage`
+(SAMtools v1.24; @danecek2021).
+Contaminant, mitochondrial, and incompletely-covered contigs were removed with
+SeqKit v2.13.0 [@shen2024].
+
+Remaining haplotypic duplication was removed with purge_dups v1.2.6 [@guan2020]
+using the HiFi reads for the coverage cutoffs.
+
+## Assembly evaluation
+
+The purged assembly was assessed with AssemblyQC v3.0.1 [@rashid2024], a Nextflow
+pipeline (Nextflow v26.04.6; @ditommaso2017) that here ran gfastats v1.3.10
+[@formenti2022] for contiguity statistics, BUSCO v5.8.3 [@manni2021],
+tidk v0.2.41 [@brown2025] for telomeric repeats, Merqury v1.3 [@rhie2020]
+for reference-free consensus quality (QV) and k-mer completeness, Kraken2 v2.1.2,
+and NCBI FCS-adaptor v0.5.0 and FCS-GX v0.5.5. Gene-space completeness was additionally
+measured with Compleasm v0.2.9 [@huang2023] against `actinopterygii_odb12`
+(OrthoDB v12; @tegenfeldt2025).
+
+Two approaches were used to asses how closely the large contigs resemble whole
+chromosomes. First, telomeric repeat arrays at contig ends were identified with 
+the telomere pipeline of the Vertebrate Genomes Project [VGP, @rhie2021] and with 
+`seqtk telo` v1.5 [@seqtk].
+For the VGP pipeline, we used that project's parameters, where `find_telomere`
+marked every tandem run of the canonical vertebrate unit `TTAGGG` (= `CCCTAA`); `FindTelomereWindows` then retained 1 kb windows in which at least 40% of bases were telomeric, a threshold scaled by the probability that a 6-mer survives sequencing
+error at 99.9% per-base identity.
+Retained windows within 100 bp of each other were merged with BEDTools v2.31.1 [@quinlan2010],
+and a contig end was scored as telomeric when a merged block fell within 50 kb of it.
+`seqtk telo` instead scans inward from the terminus itself and stops once its score
+falls 2 kb below its running maximum (this is the model hifiasm applies to telomeric
+reads and Verkko [@rautiainen2023] uses to place telomeres).
+Second, contig-to-chromosome correspondence was tabulated from 
+reciprocal-best-hit gene anchors to the chromosome-level *Antennarius striatus* assembly
+(GCF_040054535.1) generated during functional annotation (below),
+counting anchors per contig by chromosome combination using only the strict reciprocal tier.
+
+## Mitochondrial genome
+
+The mitochondrial genome was assembled de novo from the HiFi reads with MitoHiFi v3.2.1
+[@ulianosilva2023], using the congeneric *Oneirodes thompsoni* mitogenome
+(NC_013871.1) as the reference for `findMitoReference.py`.
+Annotation was performed by MitoHiFi's MitoFinder v1.4.1 [@allio2020],
+with the vertebrate mitochondrial genetic code (`-o 2`) and arwen as the tRNA annotator.
+
+MitoFinder called 44 genes, while vertebrate mitogenomes usally have 37
+(13 protein-coding, 2 rRNA, 22 tRNA).
+The excess seven genes were all tRNAs, which we therefore re-predicted with
+tRNAscan-SE v2.0.13 [@chan2021] in vertebrate mitochondrial mode (`-M vert`,
+see the Supplementary Methods for additional details).
+
+## Repeat annotation and soft-masking
+
+Transposable elements were annotated with Earl Grey v7.3.1 [@baril2024], which
+combined de-novo family discovery with RepeatModeler2 v2.0.9 [@flynn2020], automated
+consensus curation and extension (TEstrainer), annotation with RepeatMasker v4.2.4
+[@smit2015] and annotation defragmentation.
+The Dfam v4.0 root and curated consensus partitions
+[@storer2021] were used as the known-repeat library, queried at `actinopterygii`
+(`-r`). The soft-masked assembly and the filtered repeat GFF3 produced by Earl Grey
+were used downstream.
+
+## Protein-coding gene annotation
+
+No RNA-seq data exist for *O. acanthias* or for any ceratioid, so transcript-based
+pipelines were not applicable and the annotation was performed using protein evidence
+and ab initio prediction.
+
+Six annotated actinopterygian reference proteomes (265,668 proteins) were
+downloaded with NCBI Datasets v18.21.0 [@oleary2024] and concatenated:
+three Lophiiformes (*Antennarius striatus* (GCF_040054535.1),
+*A. maculatus* (GCA_013358685.2) and *Brachionichthys hirsutus* (GCF_040956055.2), all
+in suborder Antennarioidei, the closest annotated relatives available) and three
+percomorph outgroups: *Gasterosteus aculeatus* (GCF_964276395.1), *Takifugu rubripes*
+(GCF_901000725.3) and *Oryzias latipes* (GCF_053564925.1).
+Multiple reference proteomes were supplied following GALBA's benchmark [@bruna2023],
+though the pipeline's own species filter (below) ultimately selected which of them
+were used.
+
+Genes were predicted with the Tiberius v2.0.7 evidence pipeline
+[@gabriel2024; @gabriel2026] using the `vertebrates` clade model.
+Its Nextflow evidence workflow adds to these six reference proteomes the OrthoDB v12
+`Vertebrata` partition [@tegenfeldt2025], which the pipeline downloads and merges
+itself. The merged set (19.7 M proteins) exceeds the pipeline's 1 M-protein
+threshold, so its `PREPROCESS_PROTEINDB` step ranked the 279 constituent species by
+how many of a first-pass Tiberius prediction's proteins had their single best
+DIAMOND hit in each, and retained the top 13 (331,970 proteins):
+the three Lophiiformes above plus ten OrthoDB Eupercaria species. The three percomorph
+outgroups ranked 43rd, 90th and 114th and were not used. That set was
+aligned with miniprot [@li2023], the alignments converted to scored high-confidence
+structures with `miniprot_boundary_scorer` and `miniprothint`, and the ab-initio
+and evidence branches merged.
+The `vertebrates` model has no soft-masking input channel,
+so the unmasked assembly was used.
+
+Predicted gene models were screened for TE origin using two lines of evidence.
+Positionally, the fraction of each transcript's CDS overlapping the Earl Grey repeat
+annotation was computed with BEDTools v2.31.1 [@quinlan2010],
+scoring classified repeats separately from `Unknown` ones.
+By homology, the predicted proteins were searched with DIAMOND v2.1.11 `blastp`
+[@buchfink2021] against the `RepeatPeps.lib` TE-protein library distributed with
+RepeatMasker v4.1.8 (E ≤ 1e-10, query coverage ≥ 30%) and against the six reference proteomes
+(E ≤ 1e-5).
+A transcript was called TE-derived when its classified-repeat CDS overlap was ≥ 0.80 or
+when overlap was ≥ 0.50 and its best DIAMOND hit was a TE protein; transcripts whose best
+reference hit outscored the TE hit, or that had ≥ 0.80 overlap with no TE-protein hit but
+a reference bitscore ≥ 100, were retained and flagged. A gene was dropped only when all of its
+transcripts were called TE-derived.
+As a control, BUSCO was run on the filtered proteome and the completeness score was
+identical to that on the unfiltered one, indicating the filter removed no valid genes.
+
+The gene set was standardised with AGAT v1.7.0 (`agat_convert_sp_gxf2gxf.pl`; @dainat2026),
+and CDS, transcript, and protein FASTA files were extracted with gffread v0.12.9
+[@pertea2020].
+
+Because prediction used protein evidence only, the models have no UTRs and alternative
+transcripts are limited to those supported by miniprot alignments.
+Transcripts whose CDS did not begin with a start codon were tagged
+`cds_start_NF` (the GENCODE/Ensembl convention).
+
+## Non-coding RNA annotation
+
+tRNAscan-SE v2.0.13 [@chan2021] was run in eukaryotic mode (`-E -H --detail`),
+followed by its `EukHighConfidenceFilter` command to remove low-confidence hits.
+rRNAs were identified using barrnap v0.9 (`--kingdom euk`; @barrnap).
+Infernal v1.1.5 `cmscan` [@nawrocki2013] was run against Rfam 15.1 (January 2026;
+@ontiveros2025) with the settings Rfam recommends for genome annotation
+(`--cut_ga --rfam --nohmmonly`) and `-Z` set to twice the assembly size, so that
+E-values refer to a search of both strands of the whole genome. Lower-scoring hits
+overlapping a better hit from the same Rfam clan were then discarded,
+using Rfam's clan file and `cmscan`'s `--fmt 2` overlap column.
+Hits belonging to rRNA and tRNA families were removed,
+since calls from the family-specific tools above were used instead.
+RF00436 (`UnaL2`, a TE-annotated LINE 3′ element)
+and hits with at least half their span covered by a classified transposable element
+in the Earl Grey annotation (DNA, LINE, LTR, SINE, RC, PLE or Retroposon)
+were also removed.
+We inferred miRNA loci from the Rfam families typed `Gene; miRNA;` in Rfam's
+family table (no miRBase homology search was performed).
+
+Rfam families typed `Cis-reg` are cis-regulatory elements within mRNAs rather than ncRNA genes,
+and were kept out of the gene set and placed in a separate file (100 hits), typed with INSDC regulatory keys. Ensembl filters non-gene Rfam biotypes out of its ncRNA gene set, and NCBI's eukaryotic pipeline takes only structural ncRNA classes from Rfam (rRNA, snRNA, snoRNA, scaRNA),
+so RefSeq annotations have no Rfam-derived regulatory features.
+
+## Annotation evaluation
+
+The predicted proteome was assessed with BUSCO v6.0.0 in `proteins` mode against
+`actinopterygii_odb12` [@manni2021] and run on the longest isoform per gene,
+with OMArk v0.5.0 [@nevers2025] against the OMAmer LUCA database [@rossier2021]
+and run with a gene-to-isoform map, and with PSAURON v1.1.3 [@sommer2025].
+The same measures were computed for the *A. striatus* RefSeq annotation as a baseline,
+its BUSCO score also recomputed on one protein per gene so the two are comparable.
+
+One gene model was removed:
+a short ORF antisense to and entirely within the helicase gene *ddx19a*.
+It was flagged by the AntiFam [@eberhardt2012] match reported by InterProScan (below)
+to family ANF00149 ("Shadow ORF, opposite *cshA*"; E = 3.9e-10), scored 0.006
+in-frame versus 0.999 in reverse frame 1 with PSAURON, had no DIAMOND hit to any of
+the three reference sets used for functional transfer, and had no start codon.
+
+## Functional annotation
+
+Functional attributes were transferred from four evidence sources:
+reciprocal best hits, InterProScan, eggNOG-mapper and Swiss-Prot.
+
+Each of three reference sets (*A. striatus* RefSeq, GCF_040054535.1;
+zebrafish RefSeq, GCF_052040795.1; and UniProtKB/Swiss-Prot, release 2026_02;
+@uniprot2025) was searched in both directions against the release proteome with
+DIAMOND v2.2.5 `blastp` (`--sensitive`, E ≤ 1e-5),
+using 30% identity and 50% query coverage thresholds within a single HSP.
+
+A query protein was labelled a reciprocal best hit (RBH) when the reference protein
+it hit best returned it as its own best hit, and `forward_best` otherwise. Reciprocity
+was required because teleost genomes retain many duplicate gene pairs from the
+teleost-specific whole-genome duplication.
+
+InterProScan v5.78-109.0 (@jones2014; InterPro data version 109.0, @blum2025)
+was run with `--goterms --pathways --iprlookup` to assign InterPro/Pfam signatures,
+GO terms and cross-references, and to flag AntiFam matches.
+eggNOG-mapper v3.0.0-beta6 [@cantalapiedra2021] was run against eggNOG 7
+(@hernandezplaza2026; `--dmnd_sensmode more-sensitive`) for GO,
+KEGG, EC, PFAM and COG assignments.
+eggNOG-mapper reports a per-field annotation-confidence tier (high, medium or low);
+the threshold was set at medium, and fields below it were discarded, while fields
+for which the tool reported no confidence were kept.
+
+Gene symbols were transferred only from an RBH to a RefSeq reference set at ≥ 50%
+identity covering ≥ 70% of both proteins.
+When two genes had the same RBH, the better hit kept it and the other was left unnamed.
+Swiss-Prot was not used as a source of gene symbols,
+since its nomenclature is dominated by upper-case mammalian symbols
+(eggNOG and InterProScan were likewise not allowed to).
+Product names were transferred using the following precedence rules:
+a reciprocal best hit to *A. striatus*, zebrafish or Swiss-Prot in that order,
+then a one-way best hit to the same three in the same order,
+then an InterPro domain-derived name, and finally `hypothetical protein`.
+RefSeq `LOC*` and "uncharacterized protein", ZFIN clone-derived `zgc:`/`si:dkey-`/`wu:` symbols,
+bare accessions and Ensembl identifiers were recognised as placeholders and not transferred.
+EC numbers on proteins with no assigned name were kept in the accompanying tables
+but omitted from the GFF3.
+
+All analyses were performed using the resources from the Ohio Supercomputer Center [@osc1987].
+
+## References {.unnumbered}
+
+::: {#refs}
+:::

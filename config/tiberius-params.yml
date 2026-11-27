@@ -1,0 +1,33 @@
+# Params for the Tiberius evidence pipeline (Part D in doc/run.md).
+# Passed via `scripts/tiberius.sh --params_yaml`; --genome/--outdir/--threads are
+# overridden from that script's command line, so they are left out here.
+#
+# There is NO RNA-seq for this species and none for any ceratioid in SRA, so all
+# the rnaseq_*/isoseq_* inputs stay empty and the evidence is protein-only.
+
+# Donor proteomes, concatenated in step D1 (see config/proteome-accessions.README.md)
+# NOTE: must be an absolute path - tiberius.py rewrites this params file into
+# <outdir>/params.yaml and then resolves relative paths against that new
+# location, not the repo root (see doc/diary.md, Tiberius protein-path bug).
+proteins:
+  - /fs/ess/PAS3293/jelmer/angler-genome/results/proteomes/donor-proteomes.faa
+
+# OrthoDB v12 partition, downloaded and merged by the pipeline itself.
+# Broadens the evidence beyond the six donor proteomes, which all sit in the one
+# other annotated Lophiiformes suborder (Antennarioidei) or outside the order.
+# NOTE: merging this partition pushes the DB past 1M proteins, which switches on
+# the pipeline's DIAMOND top-13-species filter - hence the header tags in step D1.
+odb12Partitions:
+  - Vertebrata
+
+# Run Tiberius itself and merge the protein-supported genes into its prediction.
+# 'vertebrates' is the Vertebrata clade model added in Tiberius v2 - the reason
+# this tool is usable for a fish at all. It does not use a softmasking track.
+tiberius:
+  run: true
+  model_cfg: vertebrates
+  # The genome is split into chunks that are annotated in parallel on GPUs.
+  # Pitzer GPU nodes have 2 V100s each; leaving max_parallel unset lets Nextflow's
+  # queueSize govern how many chunk jobs are in flight.
+  min_split_size: 5000000
+  max_files: 20

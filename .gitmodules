@@ -1,0 +1,3 @@
+[submodule "core-scripts"]
+	path = core-scripts
+	url = https://github.com/cfaes-bioinfo/core-scripts.git

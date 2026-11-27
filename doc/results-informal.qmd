@@ -1,0 +1,326 @@
+---
+title: "Genome assembly and annotation of the deep-sea anglerfish *Oneirodes acanthias*"
+subtitle: "Results summary"
+author: "Jelmer Poelstra"
+date: today
+date-format: "D MMMM YYYY"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    number-sections: true
+    theme: cosmo
+    embed-resources: true
+    fig-cap-location: bottom
+    tbl-cap-location: top
+    css: report.css
+bibliography: references.bib
+---
+
+------
+
+<br>
+
+## Overview
+
+The ceratioid anglerfish *Oneirodes acanthias* was sequenced with 39.63 Gb of
+PacBio HiFi reads (mean and median read quality Q39),
+and its genome assembled and annotated.
+
+No ceratioid genome assembly is publicly available, and there is no public RNA-seq
+for the group (see @sec-ceratioid-data).
+The annotation is therefore built from protein evidence and *ab initio* prediction
+rather than transcript evidence.
+
+|                                  |                                                   |
+| -------------------------------- | ------------------------------------------------- |
+| Species                          | *Oneirodes acanthias* (Lophiiformes, Ceratioidei) |
+| Sequencing                       | 39.63 Gb PacBio HiFi, mean/median Q39             |
+| Assembly size                    | 674.3 Mb in 37 contigs                            |
+| Contiguity                       | N50 30.4 Mb, L50 10                               |
+| Consensus accuracy               | Merqury QV 72.8                                   |
+| Assembly completeness            | 99.1% (Compleasm, actinopterygii_odb12)           |
+| Repeat content                   | 41.53% of the genome soft-masked                  |
+| Mitogenome                       | 18,795 bp, circular, 37 genes                     |
+| Protein-coding genes             | 23,590                                            |
+| Total annotated genes            | 26,176 (coding + tRNA + rRNA + other ncRNA)       |
+| Coding genes with a symbol       | 14,316 (60.7%)                                    |
+| Coding genes with a product name | 21,615 (91.6%)                                    |
+| Proteome completeness            | 95.5% (BUSCO, one protein per gene)               |
+
+: Assembly and annotation at a glance {tbl-colwidths="[35,65]"}
+
+---
+
+## The nuclear assembly
+
+The final assembly is 674.3 Mb in 37 contigs, with an N50 of 30.4 Mb (L50 = 10).
+24 contigs of 12–36 Mb account for 673.7 Mb, and the remaining 13 are short
+(26–75 kb).
+
+Reads were screened for residual adapters (none found) and contamination prior to assembly.
+After assembly we removed 15 contigs: 12 flagged by NCBI's foreign contamination
+screener FCS-GX
+(11 gammaproteobacterial contigs totalling 3.32 Mb, assigned to *Candidatus*
+Enterovibrio escacola and *Ca.* E. luxaltus, the two described luminous symbionts of
+ceratioid escae, and to *Photobacterium kishitanii*, a luminous symbiont reported
+from other deep-sea fishes but not so far from a ceratioid,
+plus one 53 kb copepod contig), two mitochondrial
+contigs (a 3× concatemer and a redundant partial copy), and one 47 kb contig covered at
+0.8× over only 70% of its length. A contig retaining only short, ~87–91% identical
+matches to the mitogenome was interpreted as a NUMT and kept.
+The largest of the bacterial contigs, `ptg000026c`, is 2.43 Mb and circular at 95%
+aggregate coverage, and as such appears to be a complete symbiont genome
+(not further analyzed).
+The two *Enterovibrio* assignments are expected ones: *Ca.* E. escacola has been
+reported from the escae of *Oneirodes* and four other ceratioid genera
+(Baker et al. 2019, eLife 8:e47606).
+
+A k-mer profile of the reads (GenomeScope) estimates a haploid genome size of
+~636 Mb and heterozygosity of ~1.06% (@fig-genomescope).
+The assembly (674.3 Mb) is slightly larger than that estimate.
+
+![GenomeScope profile of the 21-mer spectrum. The first peak (~29×) is
+heterozygous, one-copy k-mers and the second (~58×) homozygous, two-copy k-mers;
+the fitted model gives a haploid length of ~636 Mb, heterozygosity ~1.06%, and a
+read error rate of 0.11%.](../results/genomescope2/anglerfish.filt_k21_linear_plot.png){#fig-genomescope width=80%}
+
+### Contig vs. chromosome level
+
+The assembly is close to but not quite at chromosome-level
+(as expected without Hi-C or a linkage map),
+and is therefore released at contig level.
+
+All 24 large contigs have the canonical vertebrate telomeric repeat (`TTAGGG`/`CCCTAA`)
+on at least one end.
+Seven have it on both ends and are therefore considered complete from telomere to telomere.
+Six of those seven have telomeric repeats right up against both termini.
+The seventh, `ptg000010l_1`, is a borderline case: its 3' telomeric block starts
+7.2 kb inside the contig, with no repeat copy in the outermost 1.2 kb.
+This is acceptable under the VGP criterion used here, which accepts a telomeric block anywhere
+within 50 kb of the end, but not under a strictly terminus-anchored caller such as
+`seqtk telo`, which gives 6.
+
+Using reciprocal best gene hits as anchors to the chromosome-level
+*Antennarius striatus* genome,
+the 24 large contigs correspond one-to-one to the 24 *A. striatus* chromosomes,
+with no fusion, fission, or split. The 13 short contigs have no anchors.
+
+---
+
+## The mitochondrial genome
+
+MitoHiFi assembled an 18,795 bp circular mitogenome *de novo* from the reads,
+with no frameshifts.
+MitoFinder called 44 genes, while vertebrate mitogenomes usually have 37
+(13 protein-coding, 2 rRNA, 22 tRNA).
+After re-predicting the tRNAs with tRNAscan-SE and using the congener *O. thompsoni*
+(NC_013871.1) as a control, we removed five predicted tRNAs,
+and the final annotation therefore contains 39 genes: 13 protein-coding, 2 rRNA and 24 tRNA.
+
+---
+
+## Repeat content
+
+Repeat annotation and soft-masking used Earl Grey (RepeatModeler2 → RepeatMasker
+with consensus curation), and resulted in soft-masking of 41.53% of the genome.
+DNA transposons are the largest classified fraction; a substantial share of the
+library is unclassified, which is usual for a genome with no close annotated relative.
+
+| Repeat class                        | % of genome |
+| ----------------------------------- | ----------- |
+| DNA transposons                     | 14.04       |
+| Unclassified                        | 9.45        |
+| LINE                                | 9.40        |
+| LTR                                 | 4.68        |
+| Simple / microsatellite / small RNA | 3.15        |
+| SINE                                | 0.56        |
+| Rolling circle                      | 0.38        |
+| Penelope                            | 0.20        |
+
+: Repeat composition (Earl Grey) {tbl-colwidths="[60,40]"}
+
+These classes sum to Earl Grey's total interspersed repeat of 41.85%, slightly
+above the 41.53% actually soft-masked, because a base covered by annotations of
+two classes is counted once in each.
+
+---
+
+## Protein-coding gene annotation
+
+### Context
+
+The annotation process had two key constraints.
+First, there is no RNA-seq for any ceratioid,
+and cross-species RNA-seq at this divergence is not usable as splice evidence.
+Relatedly, the annotated relatives available are distant, and all three sit in a
+single other Lophiiformes suborder, Antennarioidei, so all three are about equally
+far from *Oneirodes*. Crown Ceratioidei is dated to the early Paleogene (~55 Ma),
+and the split from Antennarioidei is older still: the crown of the order as a whole
+is 87.7 Ma (95% HPD 71.7–106.0 Ma; Brownstein et al. 2024, Curr. Biol. 34:2541).
+Due to these constraints, fast-evolving and lineage-specific families are likely
+to be annotated less well.
+
+The structural annotation pipeline involved gene prediction with the Tiberius v2
+evidence pipeline (a deep-learning gene finder combined with miniprot alignments
+of reference protein evidence), repeat annotation and soft-masking with Earl Grey,
+removal of transposon-derived gene models, and annotation of non-coding RNAs.
+Six reference proteomes were supplied, but the pipeline's own species filter kept
+only the three Lophiiformes ones, alongside 10 OrthoDB Eupercaria species it
+added itself.
+
+### The gene set
+
+The final protein-coding set has 23,590 genes and 31,559 transcripts
+(~1.3 transcripts per gene).
+Because of the lack of RNA-seq data, there are no UTRs and limited isoform structure.
+
+2,935 transcripts are 5′-incomplete 
+(the predicted coding region has no confirmed start codon);
+most of these are alternate transcripts of genes that also have a complete model.
+These were kept and tagged `cds_start_NF` (the GENCODE/Ensembl convention).
+
+One gene model was excluded: its only InterProScan match was to AntiFam,
+which collects families of things that are not proteins.
+It sits antisense inside `ddx19a`, has no protein hit in any reference,
+and psauron scores it as coding only on the reverse strand.
+
+---
+
+## Non-coding RNA
+
+The following non-coding RNAs were annotated using the unmasked assembly:
+tRNA, rRNA, snRNA/snoRNA and miRNA (no lncRNA: this would require RNA-seq).
+
+| ncRNA class                           | Count | Tool                                  |
+| ------------------------------------- | ----- | ------------------------------------- |
+| tRNA (high-confidence)                | 647   | tRNAscan-SE + EukHighConfidenceFilter |
+| rRNA                                  | 492   | barrnap                               |
+| Other ncRNA (snRNA, snoRNA, miRNA, …) | 1,447 | Infernal `cmscan` vs Rfam             |
+
+: Non-coding RNA in the release {tbl-colwidths="[45,15,40]"}
+
+tRNAscan-SE made 5,648 raw predictions, but flagged 4,780 of them as pseudogenes
+itself; `EukHighConfidenceFilter` reduced the remainder to 647 by removing
+SINE-derived copies and further pseudogenes.
+Published fish-genome counts are higher, but are not arrived at the same way:
+the 2,462 tRNAs of the sea toad *Chaunax* sp. and the 6,326 of the spiny red
+gurnard are raw tRNAscan-SE v1.3.1 output, from a version released before this
+filter existed, and the two annotated Lophiiformes at RefSeq
+(*Antennarius striatus*, 1,555; *Brachionichthys hirsutus*, 1,438) come from
+tRNAscan-SE 2.0.12 run without it.
+Compared with sets filtered the same way, 647 does not stand out:
+the GtRNAdb high-confidence sets hold 532 tRNAs for fugu, 621 for Nile tilapia,
+1,003 for medaka and 2,046 for stickleback.
+A further 100 Rfam hits are cis-regulatory elements
+(for example histone 3′UTR stem-loops and K⁺ channel RNA-editing signals)
+that are kept in a separate file
+following Rfam, Ensembl and RefSeq practice.
+
+---
+
+## Annotation quality
+
+Gene-space completeness of the assembly is 99.1% (Compleasm).
+Completeness of the predicted proteome is 95.5% (BUSCO, one protein per gene).
+Part of that 3.6-point gap is method rather than biology, because a genome-mode
+score runs higher than one computed from an annotation.
+The like-for-like comparison is with *A. striatus* below, 95.5% against 98.2%, both
+proteome-based; that 2.7-point difference is the better measure of what this
+annotation gives up, most likely for lack of transcript evidence.
+
+This table compares the annotation with the *A. striatus* RefSeq annotation.
+It is the best-annotated close relative rather than the closest one: it and
+*B. hirsutus* are both Antennarioidei and so equally related to *Oneirodes*, but
+only *A. striatus* has an RNA-seq-supported annotation.
+
+| Measure                                               | *O. acanthias* | *A. striatus* RefSeq |
+| ----------------------------------------------------- | -------------- | -------------------- |
+| BUSCO complete, actinopterygii_odb12 (1 protein/gene) | 95.5%          | 98.2%                |
+| BUSCO duplicated (1 protein/gene)                     | 1.0%           | 0.9%                 |
+| OMArk conserved orthologues found (1 protein/gene)    | 93.5%          | 96.7%                |
+| psauron coding score (all isoforms)                   | 98.4           | 98.9                 |
+
+: Proteome quality against the best-annotated close relative {tbl-colwidths="[52,24,24]"}
+
+---
+
+## Functional annotation
+
+Functional attributes were transferred from *A. striatus* and zebrafish RefSeq
+(gene symbols and product names), Swiss-Prot (product names), eggNOG (KEGG
+orthologues, EC numbers), and InterProScan (protein domains, GO terms, database
+cross-references).
+eggNOG also offers GO terms, but 86% were tagged low-confidence and dropped, so
+the GO in the release is effectively all from InterProScan.
+
+Of the 23,590 protein-coding genes:
+
+- 14,316 (60.7%) have a gene symbol.
+- 21,615 (91.6%) have a product name.
+- 1,975 are labeled "hypothetical protein".
+
+A gene symbol was assigned only from a reciprocal best hit to a RefSeq reference,
+at >= 50% identity covering >= 70% of both proteins.
+Assignment of a product name was allowed weaker evidence,
+in a fixed order of preference down to a domain-based name.
+
+Teleost duplicate pairs were not resolved to `a`/`b`.
+
+---
+
+## Other ceratioid genomic data {#sec-ceratioid-data}
+
+As of September 2026, no ceratioid genome assembly has been deposited at INSDC
+(zero assemblies for Ceratioidei at NCBI and at ENA) and no ceratioid genome paper
+has been published. However, there are reads available:
+
+| Public ceratioid data (ENA/SRA) | Amount                                    |
+| ------------------------------- | ----------------------------------------- |
+| Whole-genome shotgun, Illumina  | 77 runs across 22 species                 |
+| Target capture (UCE)            | 146 runs                                  |
+
+: Ceratioid sequence data in the public archives, September 2026 {tbl-colwidths="[50,50]"}
+
+Eleven of the 22 whole-genome species have 60–500 Gb of Illumina data each, which
+is enough to assemble: *Ceratias holboelli* (498 Gb), *Haplophryne mollis* (420),
+*Cryptopsaras couesii* (296), *Photocorynus spiniceps* (270), *Ceratias uranoscopus*
+(190), *Gigantactis vanhoeffeni* (159), *Ceratias tentaculatus* (116),
+*Gigantactis cheni* (99), *Melanocetus johnsonii* (94), *Diceratias pileatus* (73)
+and *Himantolophus appelii* (60).
+Most of that is from @swann2020 (PRJNA578585),
+who deposited no assemblies and released only exon alignments (Zenodo 3835870).
+Otherwise, the *Gigantactis* data is largely from PRJNA996492
+and the other 11 species are low-coverage skims (0.1–10 Gb).
+
+The UCE data includes a run for *O. acanthias* (SRR27929476, 0.93 Gb, PRJNA1074427).
+
+---
+
+## Final files
+
+The final assembly and annotation files are in
+`/fs/ess/PAS3293/jelmer/angler-genome/results/release/`.
+
+| File                                       | Contents                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------- |
+| `Oacanthias_v1.0.fasta`                    | The assembly: 674.3 Mb in 37 contigs                                            |
+| `Oacanthias_v1.0.gff3`                     | Structural annotation: coding genes, tRNA, rRNA, other ncRNA                    |
+| `Oacanthias_v1.0.func.gff3`                | The annotation with functional attributes added                                 |
+| `Oacanthias_v1.0.func.submission.gff3`     | Same as above, reduced to INSDC-safe attributes (`table2asn` input for GenBank) |
+| `Oacanthias_v1.0.func.genes.tsv`           | Per-gene table: symbol, product, sources, collisions, AntiFam flags             |
+| `Oacanthias_v1.0.protein.faa` / `.cds.fna` | One protein and one CDS per mRNA (31,559 each)                                  |
+| `Oacanthias_v1.0.transcript.fna`           | Spliced transcript per mRNA and ncRNA                                           |
+| `Oacanthias_v1.0.cis-reg.gff3`             | 100 Rfam cis-regulatory elements (not in the main gene set)                     |
+| `Oacanthias_v1.0.id-map.tsv`               | Lookup table of release IDs and calling tools' own IDs                          |
+| `Oacanthias_v1.0.MT.fasta` / `.MT.gff3`    | Mitogenome: 18,795 bp circular, 39 genes                                        |
+
+: Assembly and annotation {tbl-colwidths="[38,62]"}
+
+---
+
+## References {.unnumbered}
+
+::: {#refs}
+:::

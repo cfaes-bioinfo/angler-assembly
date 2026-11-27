@@ -1,0 +1,71 @@
+# AssemblyQC parameters for the anglerfish genome project
+# Pipeline: https://github.com/Plant-Food-Research-Open/assemblyqc (run with v3.0.1)
+# Copied from core-scripts/assemble/nf-asmqc-params.yml and edited for this project.
+#
+# NOTE: every '*_skip' parameter defaults to `true` in the pipeline schema,
+#       so each module has to be switched on explicitly here.
+
+# ------------------------------------------------------------------ Contiguity
+gfastats_skip: false
+assemblathon_stats_n_limit: 100    # NCBI recommendation; hifiasm contigs are gap-free anyway
+
+# --------------------------------------------------- Gene-space completeness
+# One lineage only: BUSCO genome mode on a ~680 Mbp assembly is slow, and
+# core-scripts/assemble/compleasm.sh gives the faster and more accurate number
+# separately (step C9). This is here so the HTML report has a completeness panel.
+busco_skip: false
+busco_mode: genome
+busco_lineage_datasets: actinopterygii_odb10   # schema regex accepts odb10 names only
+
+# ------------------------------------------------------------------ Telomeres
+# TTAGGG is the canonical vertebrate motif and was verified against these reads
+# on 2026-08-22 (see doc/diary.md). hifiasm's --telo-m was given CCCTAA; the two
+# are reverse complements and equivalent.
+# Filtering to >=1 Mbp keeps the 24 chromosome-scale contigs and drops the 45S
+# rDNA-array fragments, which would otherwise dominate the plot.
+tidk_skip: false
+tidk_repeat_seq: TTAGGG
+tidk_filter_by_size: true
+tidk_filter_size_bp: 1000000
+
+# ------------------------------------------- k-mer completeness and consensus QV
+# k=21 matches the KMC3 / GenomeScope2 run in step A5.
+# Reads are attached to the primary assembly only in the samplesheet - see the
+# comment in config/asmqc-sheet.csv for why.
+merqury_skip: false
+merqury_kmer_length: 21
+
+# ------------------------------------------------- NCBI contamination screening
+# The pipeline requests 512 GB for NCBI_FCS_GX_SCREEN_SAMPLES. On Pitzer the
+# largemem nodes (761 GB, p0901-p0912) are members of the default 'batch'
+# partition, so that request routes to them automatically - no partition setting needed.
+ncbi_fcs_adaptor_skip: false
+ncbi_fcs_adaptor_empire: euk
+ncbi_fcs_gx_skip: false
+# 242955 = Oneirodes acanthias (species rank), the FCS-GX "self" taxid; matches
+# `taxid` in doc/run.md. It began as suborder Ceratioidei (206105), a coarser,
+# safe-direction placeholder used before the species was confirmed from the
+# Enterovibrio esca symbionts (step A4); the authoritative screen ran with 242955
+# and reported zero actions (doc/diary.md).
+ncbi_fcs_gx_tax_id: 242955
+ncbi_fcs_gx_db_path: /fs/scratch/PAS0471/jelmer/angler-genome/fcs-gx-db
+
+# Don't abandon the QC steps if FCS flags something. This runs on the already
+# decontaminated assembly (step C6), so a hit means "add the contig to
+# config/exclude-contigs.txt and rerun C6" - and we still want the QC panel
+# from this run either way.
+contamination_stops_pipeline: false
+
+# ---------------------------------------------------------------------- Kraken2
+# This is the *post-cleaning verification* pass, and it also puts a Krona plot in the
+# HTML report. It does not replace step C1, which runs Kraken2 on the RAW assembly to
+# produce the per-contig taxonomy that the C3 blob plot needs in order to decide what
+# to remove in the first place.
+# The pipeline only requests 256 GB for Kraken2, which is not enough for this 405 GB
+# database - config/asmqc.config raises it to 450 GB.
+kraken2_skip: false
+kraken2_db_path: /fs/scratch/PAS0471/jelmer/angler-genome/kraken-db
+
+# -------------------------------------------------------------------- Skipped
+lai_skip: true         # needs a soft-masked, repeat-annotated genome; an LTR/plant metric
+synteny_skip: true     # no reference assembly to compare against

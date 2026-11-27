@@ -1,0 +1,30 @@
+# tRNA renames applied to the MitoHiFi mitogenome annotation by
+# scripts/mito-release.py --rename, after the drops in config/mito-drop.txt.
+# One 'start-end newname' per line; '#' starts a comment.
+#
+# MitoFinder tags second and later copies of an isotype with a trailing digit
+# (tRNA-Ala2). The tag is not an NCBI product name, so strip it everywhere.
+# Where an isotype legitimately occurs more than once, all copies are named
+# identically and distinguished by ID and position, as RefSeq vertebrate
+# mitogenomes do.
+
+# WANCY-cluster Ala and Cys, mislabeled Ala2/Cys2 because MitoFinder matched the
+# control-region artefacts (now dropped) first.
+5378-5447 tRNA-Ala
+5555-5623 tRNA-Cys
+
+# Second Ser (Ser-AGY) and second Leu (Leu-CUN), in the tRNA-His..ND5 cluster.
+# Leu and Ser each occur twice in a vertebrate mitogenome (Leu-UUR/CUN, Ser-UCN/AGY).
+13553-13621 tRNA-Ser
+13623-13696 tRNA-Leu
+
+# The second and third copies of the tRNA-Met tandem array in the tRNA-Met..ND2
+# spacer, tagged Met2 by MitoFinder. They are kept, not dropped: the array is a
+# 111-bp perfect tandem repeat, copy 2 is 100% identical to copy 1 at 3969-4039
+# and copy 3 differs by 1 bp, all three score 92-93 in tRNAscan-SE (-M vert), and
+# HiFi depth across the array is flat (mean 714x vs 759x genome-wide), so it is
+# not an assembly expansion. The congener NC_013871.1 carries the same duplication
+# (two copies, both scoring 93.0), which RefSeq annotated as one tRNA-Met plus an
+# unnamed 111-bp spacer.
+4080-4150 tRNA-Met
+4191-4261 tRNA-Met

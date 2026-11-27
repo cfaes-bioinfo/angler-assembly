@@ -1,0 +1,9 @@
+.nextflow/
+.vscode/
+.claude
+.quarto/
+results/
+sandbox/
+software/
+CLAUDE.md
+**/*.quarto_ipynb

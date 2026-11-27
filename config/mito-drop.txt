@@ -1,0 +1,31 @@
+# Annotation artefacts dropped from the MitoHiFi mitogenome annotation by
+# scripts/mito-release.py --drop. One 'start-end' per line (coordinates as in
+# results/mitohifi/final_mitogenome.gb); '#' starts a comment.
+#
+# Verified with tRNAscan-SE 2.0.13 in vertebrate-mito mode (-M vert), run on both
+# our mitogenome and the congener NC_013871.1 (O. thompsoni); see run/run.md,
+# Part C step 1. tRNAscan-SE scores the 22 canonical tRNAs at 62-115. Everything
+# below either scores far under that or is not called at all.
+#
+# NOTE: MitoFinder's two extra tRNA-Met calls are NOT dropped - they are genuine
+# tandem duplicates (see config/mito-recoord.txt's header and doc/results-technical.md).
+
+# tRNA-Pro over-call (65 bp) on the opposite strand inside COX2 (7398-8096).
+# tRNAscan-SE calls nothing here; the sequence is GC-rich and bears no resemblance
+# to the real tRNA-Pro at 17842-17911, next to tRNA-Thr.
+7863-7927
+
+# Two degenerate tRNA-Glu copies (56 bp) in the ND6..CYTB tandem array. Both are
+# truncated by 12 bp at the 3' end, losing the acceptor stem, and score 39.3 and
+# 35.7 against 95.0 for the intact tRNA-Glu at 16053-16120. The congener carries
+# the same degenerate copy (score 36.4) and RefSeq leaves it unannotated.
+16317-16372
+16569-16624
+
+# tRNA-Ala and tRNA-Cys in the control region, overlapping each other by 43 bp.
+# Not tRNAs at all: the region is a 23-bp satellite tandem repeat
+# (ACACTAGTGTAAGTGTGCGCTTT x), and tRNAscan-SE calls nothing there. The genuine
+# Ala and Cys sit in the WANCY cluster (Trp-Ala-Asn-Cys-Tyr, 5307-5690), renamed
+# from Ala2/Cys2 in config/mito-rename.txt.
+18682-18761
+18719-18793

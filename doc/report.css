@@ -1,0 +1,48 @@
+/* Light polish on top of the cosmo theme for a shared report */
+
+body {
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+/* Keep line length comfortable for reading */
+main {
+  max-width: 60rem;
+}
+
+h1.title {
+  font-weight: 600;
+}
+
+.subtitle {
+  color: #5a6570;
+  font-weight: 400;
+}
+
+/* Tables: quieter header, subtle zebra striping */
+table {
+  font-size: 0.95rem;
+}
+
+thead th {
+  border-bottom: 2px solid #d0d5da;
+  font-weight: 600;
+}
+
+tbody tr:nth-child(even) {
+  background: #f6f8fa;
+}
+
+td, th {
+  padding: 0.35rem 0.6rem;
+}
+
+/* Table and figure captions */
+caption,
+.figure-caption,
+figcaption {
+  color: #5a6570;
+  font-size: 0.88rem;
+}
+
+/* First (glance) table: no heading row styling needed when empty */

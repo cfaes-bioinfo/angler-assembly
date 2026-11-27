@@ -1,0 +1,4 @@
+tag,fasta,reads_1
+angler_final,/fs/ess/PAS3293/jelmer/angler-genome/results/purge_dups/angler.purged.fasta,/fs/ess/PAS3293/jelmer/angler-genome/results/cutadapt/anglerfish.filt.fastq.gz
+angler_hap1,/fs/ess/PAS3293/jelmer/angler-genome/results/hifiasm/angler.bp.hap1.p_ctg.fasta,
+angler_hap2,/fs/ess/PAS3293/jelmer/angler-genome/results/hifiasm/angler.bp.hap2.p_ctg.fasta,

@@ -1,0 +1,14 @@
+# Gene models dropped from the release by scripts/build-release-gff3.sh --exclude.
+# One ID per line, as it appears in the input GFF3s (the 'orig_id' attribute);
+# '#' starts a comment. Release IDs are assigned after the drop, so they cannot
+# be used here.
+
+# Shadow ORF on the antisense strand of ddx19a (was OACA_167100).
+#   - ptg000016l_1:29,913,686-29,914,348 (-), entirely inside gene_016970 =
+#     ddx19a (+), an ATP-dependent RNA helicase; its 3 exons mirror ddx19a's 6-8
+#   - AntiFam ANF00149 "Shadow ORF (opposite cshA)", E=3.9e-10. cshA is a
+#     bacterial DEAD-box RNA helicase, so the family is antisense-of-DEAD-box
+#   - psauron: in-frame 0.006 / reverse_frame1 0.999, psauron_is_protein False
+#   - 0 DIAMOND hits (blastp --sens sensitive, E<=1e-5) to A. striatus,
+#     zebrafish or Swiss-Prot; no start codon; no symbol, product or GO
+gene_016971
