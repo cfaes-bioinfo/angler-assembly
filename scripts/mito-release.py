@@ -199,6 +199,12 @@ def main():
                              "curation file is keyed on the same input coordinates. "
                              "Use it to correct a mis-called feature boundary; the "
                              "reason belongs in the file.")
+    parser.add_argument("--regions", metavar="FILE",
+                        help="File of non-gene features to add (e.g. the D-loop), "
+                             "one 'start-end type note' per line ('#' starts a "
+                             "comment), in output coordinates on the + strand. "
+                             "They get their own IDs, so gene IDs do not change, "
+                             "and may not overlap a gene.")
     args = parser.parse_args()
 
     import os
@@ -348,6 +354,42 @@ def main():
                 cds_attr.append("partial=true")
                 truncated.append((label or gid, (end - start + 1) % 3))
             lines.append(row("CDS", cds_attr, phase="0"))
+
+    # Non-gene features (--regions), inserted before the first gene that starts
+    # after them so the GFF3 stays sorted by position
+    regions = []
+    if args.regions:
+        with open(args.regions) as fh:
+            for line in fh:
+                line = line.split("#", 1)[0].strip()
+                if not line:
+                    continue
+                m = re.match(r"^(\d+)-(\d+)\s+(\S+)\s+(\S.*)$", line)
+                if not m:
+                    sys.exit(f"ERROR: '{line}' in {args.regions} is not "
+                             f"'start-end type note'")
+                regions.append((int(m.group(1)), int(m.group(2)),
+                                m.group(3), m.group(4).strip()))
+    for n, (start, end, ftype, note) in enumerate(regions, start=1):
+        if not 1 <= start <= end <= len(seq):
+            sys.exit(f"ERROR: --regions entry {start}-{end} is inverted or "
+                     f"outside 1-{len(seq)}")
+        hit = [gene_label(g, c) for g, c in pairs
+               if g["start"] <= end and start <= g["end"]]
+        if hit:
+            sys.exit(f"ERROR: --regions entry {start}-{end} overlaps "
+                     f"{', '.join(hit)}")
+        attrs = [f"ID={args.id_prefix}_{ftype}_{n}", f"Note={gff_escape(note)}"]
+        new_row = "\t".join([args.seq_name, args.source, ftype, str(start),
+                             str(end), ".", "+", ".", ";".join(attrs)])
+        # Index of the first gene row that starts after this region
+        idx = next((i for i, r in enumerate(lines)
+                    if r.split("\t")[2] == "gene"
+                    and int(r.split("\t")[3]) > start), len(lines))
+        lines.insert(idx, new_row)
+    if regions:
+        print(f"Added {len(regions)} non-gene feature(s) listed in "
+              f"{args.regions}\n")
 
     with open(out_gff, "w") as fh:
         fh.write("##gff-version 3\n")

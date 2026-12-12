@@ -1,0 +1,10 @@
+# Non-gene features added to the mitogenome annotation by
+# scripts/mito-release.py --regions. One 'start-end type note' per line
+# (release coordinates, + strand); '#' starts a comment.
+# 'type' goes into GFF3 column 3 and 'note' into the Note attribute.
+
+# Control region. Neither MitoHiFi nor MitoFinder annotates it. It is the
+# non-coding stretch between tRNA-Pro (ends 17911) and tRNA-Phe (starts at 1),
+# running to the end of the linearised 18,795 bp sequence. The congener
+# NC_013871.1 has its RefSeq D-loop (16485-17391, 907 bp) in the same position.
+17912-18795 D_loop control region
