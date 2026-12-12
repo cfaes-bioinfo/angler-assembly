@@ -1,0 +1,371 @@
+---
+title: "Demographic history of *O. acanthias* using PSMC"
+author: "Jelmer Poelstra"
+date: today
+date-format: "D MMMM YYYY"
+lang: en-US
+format:
+  html:
+    theme: cosmo
+    css: reports.css
+    number-sections: true
+    number-depth: 3
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    toc-title: "Contents"
+    embed-resources: true
+    citations-hover: true
+    fig-dpi: 300
+    fig-cap-location: bottom
+    tbl-cap-location: top
+    df-print: kable
+    link-external-newwindow: true
+    code-fold: true
+    code-tools: true
+    grid:
+      body-width: 800px
+knitr:
+  opts_chunk:
+    out.width: "85%"
+    dev: "ragg_png"
+    fig.width: 7
+    fig.height: 5
+    R.options:
+      knitr.table.html.attr: "quarto-disable-processing=true"
+execute:
+  echo: false
+  warning: false
+  message: false
+  cache: false
+bibliography: references.bib
+---
+
+```{r}
+#| label: setup
+
+# Packages
+library(tidyverse)
+library(here)
+library(knitr)
+
+# Helper functions for reports (tables, number formatting, plot scales)
+source(here("core-scripts/reports/functions.R"))
+
+# Default ggplot theme
+theme_set(
+    theme_bw(base_size = 13) +
+        theme(panel.grid.minor = element_blank())
+)
+
+# Input files
+psmc_dir <- here("results/psmc")
+coverage_file <- file.path(psmc_dir, "minimap/Oacanthias_v1.0.coverage.tsv")
+het_file <- file.path(psmc_dir, "input/angler.het.tsv")
+# Main results: first time window split into four atomic intervals
+fit_file <- file.path(psmc_dir, "plot_split4/psmc-fit-check.tsv")
+history_file <- file.path(psmc_dir, "plot_split4/psmc-history.tsv")
+plot_main_file <- file.path(psmc_dir, "plot_split4/psmc-main.png")
+plot_gen_file <- file.path(psmc_dir, "plot_split4/psmc-generations.png")
+plot_years_file <- file.path(psmc_dir, "plot_split4/psmc-years.png")
+# Comparison of the three time interval patterns
+plot_compare_file <- file.path(psmc_dir, "plot/psmc-pattern-comparison.png")
+# Comparison of 50-bp and 100-bp bins (default pattern)
+plot_binsize_file <- file.path(psmc_dir, "plot/psmc-binsize-comparison.png")
+
+# Results sections are only shown once the analysis has produced them
+have_het <- file.exists(het_file)
+have_psmc <- file.exists(fit_file) && file.exists(history_file)
+```
+
+<hr>
+<hr style="height:1pt; visibility:hidden;" />
+
+## Overview
+
+We estimated the history of effective population size (*N*~e~) of *Oneirodes acanthias*
+with the pairwise sequentially Markovian coalescent (PSMC) [@li2011].
+PSMC infers *N*~e~ through time from the distribution of heterozygous sites
+along the two copies of the genome of a single diploid individual.
+
+<!----
+It needs neither population samples nor a phased (haplotype-resolved) genome:
+the input is an unphased diploid consensus sequence
+in which heterozygous sites are marked.
+----->
+
+PSMC estimates are scaled by the per-generation mutation rate and the generation time,
+which are unknown for this species.
+See @sec-scaling for a description of how approximate values were chosen for these.
+
+## Methods
+
+### Variant calling and consensus sequence
+
+The HiFi reads were mapped to the *O. acanthias* v1.0 assembly
+with minimap2 v2.31 (`-x map-hifi`) [@li2018].
+Alignments were sorted and per-contig read depth was computed
+with SAMtools v1.24 [@danecek2021].
+Only the 24 chromosome-scale contigs (12.1–36.4 Mb, 673.7 Mb in total) were used;
+the 13 small contigs (0.6 Mb in total) were excluded.
+None of the 24 contigs had around half the read depth of the others,
+so there was no sign of a sex chromosome that is present in one copy only.
+
+Genotypes at all sites were called with BCFtools v1.25 [@danecek2021]
+`mpileup` (HiFi settings, minimum mapping and base quality 20)
+and the `bcftools call` consensus caller.
+A diploid consensus sequence was made with `vcfutils.pl vcf2fq` from BCFtools,
+following the standard PSMC workflow [@li2011].
+Sites were masked when their read depth was below one-third (18×)
+or above twice (110×) the mean depth,
+as recommended in the [PSMC documentation](https://github.com/lh3/psmc)
+and used by @nadachowska2015,
+or when their mapping quality was below 20.
+The lower limit exceeded the minimum of 10 reads per site
+recommended by @nadachowska2016.
+The upper depth limit removes collapsed repeats,
+where reads from several genomic copies pile up and create false heterozygous sites.
+Sites within 5 bp of an indel were also masked.
+
+### PSMC
+
+PSMC v0.6.5-r67 [@li2011] was used for all steps below.
+The consensus was converted to PSMC input in 50-bp bins (`fq2psmcfa`, quality ≥ 20),
+each recorded as heterozygous if it contained at least one heterozygous site.
+We used 50-bp bins, not PSMC's default of 100 bp, because of the high heterozygosity:
+42% of 100-bp bins were heterozygous, compared to 26% of 50-bp bins.
+PSMC only uses whether a bin is heterozygous,
+so when a large share of the bins is heterozygous,
+little information is left to distinguish old from very old genomic segments.
+To show which parts of the curve depended on the bin size,
+PSMC was also run with 100-bp bins and the default pattern.
+
+PSMC was first run with the parameters of @li2011 (`-N25 -t15 -r5 -p "4+25*2+4+6"`).
+This default pattern estimates a single *N*~e~ for the first four atomic time intervals,
+which can produce a false peak in recent *N*~e~ followed by a collapse [@hilgers2025].
+Following the recommendation of @hilgers2025,
+PSMC was also run with the first time window split into two (`-p "2+2+25*2+4+6"`)
+and into four (`-p "1+1+1+1+25*2+4+6"`) intervals.
+The last pattern was used for the main results.
+
+As a check on overfitting, we confirmed that at least ~10 recombination events
+were inferred within the time intervals spanned by each free parameter [@li2011].
+Uncertainty was assessed with 100 bootstrap replicates for each pattern,
+each resampling 5-Mb segments of the genome.
+As in the PSMC plotting script, estimates from iteration 20 were used.
+
+### Mutation rate and generation time {#sec-scaling}
+
+Scaled PSMC output was converted to *N*~e~ and time as
+$N_0 = \theta_0 / (4 \mu s)$, with bin size $s$ = 50 bp,
+$N_e = \lambda_k N_0$ and time $= 2 N_0 t_k$ generations,
+where $\mu$ is the mutation rate per bp per generation.
+A different mutation rate shifts the whole curve along both axes by the same factor.
+The generation time only converts generations to years
+and does not affect the *N*~e~ estimates.
+Scaling and plotting were done in R v4.6.1 [@rcore2026]
+with the tidyverse v2.0.0 [@wickham2019].
+
+**Mutation rate.**
+No mutation rate has been measured in an anglerfish.
+Direct estimates from parent–offspring sequencing in teleosts
+range from 2 to about 5 × 10⁻⁹ per bp per generation (@tbl-mu).
+We used 5 × 10⁻⁹, based on the two stickleback species.
+Of the fishes with direct estimates, only sticklebacks belong,
+like anglerfishes, to the Eupercaria,
+although relationships among the orders in this group are largely unresolved
+[@betancur2017].
+Results are also shown for 2 × 10⁻⁹, the lowest direct teleost estimate,
+and for 1 × 10⁻⁸, a value that is often assumed for fishes [@lynch2010]
+and that was used in the only other genomic study of anglerfish demography [@saha2026].
+Per-generation mutation rates vary about 40-fold across vertebrates
+[@bergeron2023], so a rate from another fish order is only an approximation.
+
+| Species                               | µ (× 10⁻⁹ per bp per generation) | Reference          |
+| ------------------------------------- | -------------------------------- | ------------------ |
+| Atlantic herring                      | 2.0                              | @feng2017          |
+| Lake Malawi cichlids                  | 3.5                              | @malinsky2018      |
+| Nine-spined stickleback (2 populations) | 4.29 and 4.83                  | @zhang2023         |
+| Three-spined stickleback              | 5.11                             | @zhang2025         |
+
+: Direct (pedigree-based) mutation rate estimates in teleost fishes {#tbl-mu} {tbl-colwidths="[40,33,28]"}
+
+**Generation time.**
+We found no published age, growth or maturity data for any ceratioid anglerfish.
+The closest available value is about 11 years for the white anglerfish
+*Lophius piscatorius* [@fishbase_lpiscatorius; @saha2026],
+which is a larger species than *O. acanthias*.
+Results are therefore shown in generations,
+and in years for generation times of 3, 5 and 11 years.
+
+## Results
+
+### Population size history
+
+```{r}
+#| label: fig-psmc-main
+#| fig-cap: "PSMC estimate of *N*~e~ over time, in generations (µ = 5 × 10⁻⁹; 50-bp bins; `-p 1+1+1+1+25*2+4+6`). Red: main run; grey: 100 bootstrap replicates."
+#| eval: !expr have_psmc
+include_graphics(plot_main_file)
+```
+
+```{r}
+#| echo: false
+#| results: asis
+if (have_psmc) {
+    fit <- read_tsv(fit_file, show_col_types = FALSE)
+    cat(sprintf(
+        "Of the %d free parameters, %d had at least 10 inferred recombination events.\n",
+        nrow(fit),
+        sum(fit$pass)
+    ))
+} else {
+    cat("*Pending: PSMC has not been run yet.*\n")
+}
+```
+
+### Mutation rate
+
+A different mutation rate scales both *N*~e~ and time by the same factor
+(@fig-psmc-gen).
+
+```{r}
+#| label: fig-psmc-gen
+#| fig-cap: "PSMC estimate of *N*~e~ over time, in generations, for three mutation rates (`-p 1+1+1+1+25*2+4+6`). Red: main run with µ = 5 × 10⁻⁹; grey: 100 bootstrap replicates; blue and yellow: main run with the alternative mutation rates."
+#| eval: !expr have_psmc
+include_graphics(plot_gen_file)
+```
+
+### Generation time
+
+The generation time only changes the time axis (@fig-psmc-years).
+
+```{r}
+#| label: fig-psmc-years
+#| fig-cap: "PSMC estimate of *N*~e~ over time in years, for three generation times (µ = 5 × 10⁻⁹; `-p 1+1+1+1+25*2+4+6`). Grey: bootstrap replicates."
+#| eval: !expr have_psmc
+include_graphics(plot_years_file)
+```
+
+### Time interval patterns
+
+@hilgers2025 found that PSMC with its default parameters often produces
+a peak in recent *N*~e~ followed by a population collapse toward the present,
+which did not reflect true population dynamics in their real and simulated genomes.
+They traced it to the default pattern and showed that it could be avoided
+by splitting the first time window,
+and recommended testing several such splits before interpreting
+a recent peak followed by a collapse.
+
+Our default-pattern run showed the collapse part of this artifact,
+but not a clear peak (@fig-psmc-patterns, top):
+going forward in time, *N*~e~ dropped abruptly from about 710,000
+to about 120,000 around 25,000 generations ago (µ = 5 × 10⁻⁹).
+The 710,000 in the 25,000–41,000-generation interval was lower than
+the 815,000 further back, at 60,000–80,000 generations ago,
+so the main run had no recent peak.
+Bootstrap variation was wide in this interval, though,
+and some replicates had a peak there of up to about 1.9 million.
+
+The abrupt drop disappeared when the first time window was split
+into either two or four parts (@fig-psmc-patterns, middle and bottom).
+With both split patterns, *N*~e~ instead declined gradually from about 810,000
+(60,000–80,000 generations ago) to about 50,000 in the most recent interval.
+Because the two split patterns agreed, this decline is unlikely to be the artifact
+that @hilgers2025 described,
+although they also showed that some changes in population structure
+can produce a similar pattern.
+Beyond about 60,000 generations ago, the estimates of the three patterns
+differed by less than 1%.
+With all three patterns, every free parameter passed the recombination check.
+
+```{r}
+#| label: fig-psmc-patterns
+#| fig-cap: "PSMC estimates of *N*~e~ over time with three time interval patterns (µ = 5 × 10⁻⁹). Top: the default pattern; bottom: the pattern used for the main results. Red: main run; grey: 100 bootstrap replicates."
+#| eval: !expr file.exists(plot_compare_file)
+include_graphics(plot_compare_file)
+```
+
+### Bin size
+
+Estimates with 50-bp and 100-bp bins agreed up to about 1.5 million generations ago
+(µ = 5 × 10⁻⁹), including the minimum of about 170,000 around 1 million generations ago
+(@fig-psmc-binsize).
+Further back, they diverged:
+with 50-bp bins, *N*~e~ peaked at about 1 million around 3.5 million generations ago,
+whereas with 100-bp bins, *N*~e~ stayed between 210,000 and 260,000.
+The bootstrap replicates were narrow around both curves.
+
+```{r}
+#| label: fig-psmc-binsize
+#| fig-cap: "PSMC estimates of *N*~e~ over time with 50-bp and 100-bp bins (default pattern, µ = 5 × 10⁻⁹). Red: main run; grey: 100 bootstrap replicates."
+#| eval: !expr file.exists(plot_binsize_file)
+include_graphics(plot_binsize_file)
+```
+
+## Limitations
+
+- The oldest part of the curve, beyond about 1.5 million generations ago,
+  depended on the bin size (@fig-psmc-binsize).
+  The peak in *N*~e~ in that period should therefore not be interpreted,
+  even though the bootstrap replicates are narrow around it:
+  the bootstrap resamples the genome and does not capture this source of uncertainty.
+
+- PSMC has little power in the most recent ~20,000 years
+  and in the oldest time intervals,
+  so the ends of the curve should generally not be interpreted.
+  The recent decline was robust to the choice of time interval pattern,
+  but its timing and the lowest *N*~e~ values are still uncertain.
+
+- *N*~e~ from a single genome reflects the history of the population
+  that the individual descended from, including the effects of population structure
+  and gene flow, which PSMC cannot separate from changes in size.
+
+- As mentioned, all absolute values (*N*~e~ and time) scale with the assumed mutation rate,
+  and time in years also with the generation time,
+  but neither is known for *O. acanthias* (@sec-scaling).
+
+## References
+
+::: {#refs}
+:::
+
+## Appendix: heterozygosity
+
+```{r}
+#| label: tbl-het
+#| tbl-cap: "Called sites and heterozygosity per contig"
+#| eval: !expr have_het
+het <- read_tsv(het_file, show_col_types = FALSE)
+het |>
+    summarize(
+        contig = "All 24 contigs",
+        length = sum(length),
+        n_called = sum(n_called),
+        n_het = sum(n_het)
+    ) |>
+    mutate(het_rate = n_het / n_called, frac_called = n_called / length) |>
+    bind_rows(het) |>
+    mutate(
+        length = sprintf("%.1f", length / 1e6),
+        het_rate = sprintf("%.3f%%", het_rate * 100),
+        frac_called = sprintf("%.1f%%", frac_called * 100)
+    ) |>
+    select(
+        Contig = contig,
+        `Length (Mb)` = length,
+        `Called sites` = n_called,
+        `Heterozygous sites` = n_het,
+        Heterozygosity = het_rate,
+        `Fraction called` = frac_called
+    ) |>
+    make_kable()
+```
+
+```{r}
+#| echo: false
+#| results: asis
+if (!have_het) {
+    cat("*Pending: the consensus sequence has not been built yet.*\n")
+}
+```
