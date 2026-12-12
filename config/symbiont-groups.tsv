@@ -1,0 +1,16 @@
+contig	group	note
+ptg000024l	Enterovibrio_escicola	linear
+ptg000026c	Enterovibrio_escicola	circular; all 5 rRNA genes and the luciferase genes
+ptg000028l	Enterovibrio_escicola	linear
+ptg000030l	Enterovibrio_escicola	linear
+ptg000033l	unassigned	transposases and replication initiation genes
+ptg000034c	unassigned	circular; plasmid-like (replication initiation genes, many transposases)
+ptg000035l	unassigned	transposase-rich fragment
+ptg000036l	unassigned	transposases and replication initiation genes
+ptg000040l	unassigned	plasmid-like (parA, parB, replication initiation and transposase genes)
+ptg000086c	unassigned	circular; phage (46 of 100 CDSs phage-related, P2-like)
+ptg000037l	unassigned	Photobacterium-related chromosomal fragment (metabolic genes)
+ptg000104l	none	no match to any reference genome
+ptg000105l	none	no match to any reference genome
+ptg000106l	none	no match to any reference genome
+ptg000109l	none	no match to any reference genome
