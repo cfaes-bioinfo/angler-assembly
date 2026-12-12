@@ -43,7 +43,7 @@ ncbi_fcs_adaptor_skip: false
 ncbi_fcs_adaptor_empire: euk
 ncbi_fcs_gx_skip: false
 # 242955 = Oneirodes acanthias (species rank), the FCS-GX "self" taxid; matches
-# `taxid` in doc/run.md. It began as suborder Ceratioidei (206105), a coarser,
+# `taxid` in run/run_assembly.md. It began as suborder Ceratioidei (206105), a coarser,
 # safe-direction placeholder used before the species was confirmed from the
 # Enterovibrio esca symbionts (step A4); the authoritative screen ran with 242955
 # and reported zero actions (doc/diary.md).

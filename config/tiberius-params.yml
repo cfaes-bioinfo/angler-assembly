@@ -1,4 +1,4 @@
-# Params for the Tiberius evidence pipeline (Part D in doc/run.md).
+# Params for the Tiberius evidence pipeline (Part D in run/run_annot.md).
 # Passed via `scripts/tiberius.sh --params_yaml`; --genome/--outdir/--threads are
 # overridden from that script's command line, so they are left out here.
 #

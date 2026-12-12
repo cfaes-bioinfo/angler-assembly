@@ -1,6 +1,6 @@
 # Donor proteomes for evidence-based gene annotation
 
-Accessions in `proteome-accessions.txt`, downloaded by step D1 in `doc/run.md`,
+Accessions in `proteome-accessions.txt`, downloaded by Part D step 1 in `run/run_annot.md`,
 where the `Tag` below is prefixed onto every header of that proteome.
 
 There is no ceratioid genome or transcriptome anywhere, so the closest

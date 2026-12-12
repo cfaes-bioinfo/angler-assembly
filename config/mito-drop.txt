@@ -3,7 +3,7 @@
 # results/mitohifi/final_mitogenome.gb); '#' starts a comment.
 #
 # Verified with tRNAscan-SE 2.0.13 in vertebrate-mito mode (-M vert), run on both
-# our mitogenome and the congener NC_013871.1 (O. thompsoni); see run/run.md,
+# our mitogenome and the congener NC_013871.1 (O. thompsoni); see run/run_assembly.md,
 # Part C step 1. tRNAscan-SE scores the 22 canonical tRNAs at 62-115. Everything
 # below either scores far under that or is not called at all.
 #
