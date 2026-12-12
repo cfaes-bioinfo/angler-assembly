@@ -4,23 +4,62 @@ subtitle: "Results summary"
 author: "Jelmer Poelstra"
 date: today
 date-format: "D MMMM YYYY"
+lang: en-US
 format:
   html:
+    theme: cosmo
+    css: reports.css
+    number-sections: true
+    number-depth: 3
     toc: true
     toc-depth: 3
-    toc-location: left
-    number-sections: true
-    theme: cosmo
+    toc-location: right
+    toc-title: "Contents"
     embed-resources: true
+    fig-dpi: 300
     fig-cap-location: bottom
     tbl-cap-location: top
-    css: report.css
+    df-print: kable
+    link-external-newwindow: true
+    code-fold: true
+    code-tools: true
+    grid:
+      body-width: 800px
+knitr:
+  opts_chunk:
+    out.width: "85%"
+    dev: "ragg_png"
+    fig.width: 7
+    fig.height: 5
+    R.options:
+      knitr.table.html.attr: "quarto-disable-processing=true"
+execute:
+  echo: false
+  warning: false
+  message: false
+  cache: false
 bibliography: references.bib
 ---
 
-------
+```{r}
+#| label: setup
 
-<br>
+# Packages
+library(tidyverse)
+library(here)
+
+# Helper functions for reports (tables, number formatting, plot scales)
+source(here("core-scripts/reports/functions.R"))
+
+# Default ggplot theme
+theme_set(
+  theme_bw(base_size = 13) +
+    theme(panel.grid.minor = element_blank())
+)
+```
+
+<hr>
+<hr style="height:1pt; visibility:hidden;" />
 
 ## Overview
 
@@ -32,6 +71,13 @@ No ceratioid genome assembly is publicly available, and there is no public RNA-s
 for the group (see @sec-ceratioid-data).
 The annotation is therefore built from protein evidence and *ab initio* prediction
 rather than transcript evidence.
+
+<!--
+TODO: the "Mitogenome" row below says 37 genes, but the release
+(Oacanthias_v1.0.MT.gff3) and the mitochondrial section of this report have
+39 genes: 13 protein-coding, 2 rRNA and 24 tRNA (22 canonical tRNAs plus
+two extra tRNA-Met copies). 37 is the usual vertebrate count, not ours.
+-->
 
 |                                  |                                                   |
 | -------------------------------- | ------------------------------------------------- |
@@ -51,8 +97,6 @@ rather than transcript evidence.
 
 : Assembly and annotation at a glance {tbl-colwidths="[35,65]"}
 
----
-
 ## The nuclear assembly
 
 The final assembly is 674.3 Mb in 37 contigs, with an N50 of 30.4 Mb (L50 = 10).
@@ -62,20 +106,26 @@ The final assembly is 674.3 Mb in 37 contigs, with an N50 of 30.4 Mb (L50 = 10).
 Reads were screened for residual adapters (none found) and contamination prior to assembly.
 After assembly we removed 15 contigs: 12 flagged by NCBI's foreign contamination
 screener FCS-GX
-(11 gammaproteobacterial contigs totalling 3.32 Mb, assigned to *Candidatus*
-Enterovibrio escacola and *Ca.* E. luxaltus, the two described luminous symbionts of
-ceratioid escae, and to *Photobacterium kishitanii*, a luminous symbiont reported
-from other deep-sea fishes but not so far from a ceratioid,
+(11 gammaproteobacterial contigs totalling 3.32 Mb,
 plus one 53 kb copepod contig), two mitochondrial
 contigs (a 3× concatemer and a redundant partial copy), and one 47 kb contig covered at
 0.8× over only 70% of its length. A contig retaining only short, ~87–91% identical
 matches to the mitogenome was interpreted as a NUMT and kept.
-The largest of the bacterial contigs, `ptg000026c`, is 2.43 Mb and circular at 95%
-aggregate coverage, and as such appears to be a complete symbiont genome
-(not further analyzed).
-The two *Enterovibrio* assignments are expected ones: *Ca.* E. escacola has been
-reported from the escae of *Oneirodes* and four other ceratioid genera
-(Baker et al. 2019, eLife 8:e47606).
+Four of the bacterial contigs (2.98 Mb) are *Candidatus* Enterovibrio escicola,
+the luminous symbiont of ceratioid escae, which has been reported from *Oneirodes*
+and four other ceratioid genera (Baker et al. 2019, eLife 8:e47606).
+They have 99.1–99.4% average nucleotide identity (ANI) to all ten published
+escicola genomes, above the 95% species threshold.
+The largest, `ptg000026c`, is 2.43 Mb and circular,
+and has all five rRNA genes and two adjacent bacterial luciferase genes.
+The other three are linear and add 0.55 Mb that is not in the circular contig.
+Six smaller contigs (0.29 Mb), which include phage and plasmid-like elements,
+match escicola genomes over only 25–53% of their length,
+and could not be assigned to a species.
+FCS-GX had assigned five of them to the other ceratioid symbiont,
+*Ca.* E. altilux, but none is closest to an altilux genome.
+The last contig (48 kb, 3× read depth) is related to *Photobacterium*:
+29% of it matches *P. kishitanii*, at 83% identity.
 
 A k-mer profile of the reads (GenomeScope) estimates a haploid genome size of
 ~636 Mb and heterozygosity of ~1.06% (@fig-genomescope).
@@ -107,8 +157,6 @@ Using reciprocal best gene hits as anchors to the chromosome-level
 the 24 large contigs correspond one-to-one to the 24 *A. striatus* chromosomes,
 with no fusion, fission, or split. The 13 short contigs have no anchors.
 
----
-
 ## The mitochondrial genome
 
 MitoHiFi assembled an 18,795 bp circular mitogenome *de novo* from the reads,
@@ -118,8 +166,6 @@ MitoFinder called 44 genes, while vertebrate mitogenomes usually have 37
 After re-predicting the tRNAs with tRNAscan-SE and using the congener *O. thompsoni*
 (NC_013871.1) as a control, we removed five predicted tRNAs,
 and the final annotation therefore contains 39 genes: 13 protein-coding, 2 rRNA and 24 tRNA.
-
----
 
 ## Repeat content
 
@@ -144,8 +190,6 @@ library is unclassified, which is usual for a genome with no close annotated rel
 These classes sum to Earl Grey's total interspersed repeat of 41.85%, slightly
 above the 41.53% actually soft-masked, because a base covered by annotations of
 two classes is counted once in each.
-
----
 
 ## Protein-coding gene annotation
 
@@ -186,8 +230,6 @@ which collects families of things that are not proteins.
 It sits antisense inside `ddx19a`, has no protein hit in any reference,
 and psauron scores it as coding only on the reverse strand.
 
----
-
 ## Non-coding RNA
 
 The following non-coding RNAs were annotated using the unmasked assembly:
@@ -218,8 +260,6 @@ A further 100 Rfam hits are cis-regulatory elements
 that are kept in a separate file
 following Rfam, Ensembl and RefSeq practice.
 
----
-
 ## Annotation quality
 
 Gene-space completeness of the assembly is 99.1% (Compleasm).
@@ -244,8 +284,6 @@ only *A. striatus* has an RNA-seq-supported annotation.
 
 : Proteome quality against the best-annotated close relative {tbl-colwidths="[52,24,24]"}
 
----
-
 ## Functional annotation
 
 Functional attributes were transferred from *A. striatus* and zebrafish RefSeq
@@ -267,8 +305,6 @@ Assignment of a product name was allowed weaker evidence,
 in a fixed order of preference down to a domain-based name.
 
 Teleost duplicate pairs were not resolved to `a`/`b`.
-
----
 
 ## Other ceratioid genomic data {#sec-ceratioid-data}
 
@@ -296,8 +332,6 @@ and the other 11 species are low-coverage skims (0.1–10 Gb).
 
 The UCE data includes a run for *O. acanthias* (SRR27929476, 0.93 Gb, PRJNA1074427).
 
----
-
 ## Final files
 
 The final assembly and annotation files are in
@@ -317,8 +351,6 @@ The final assembly and annotation files are in
 | `Oacanthias_v1.0.MT.fasta` / `.MT.gff3`    | Mitogenome: 18,795 bp circular, 39 genes                                        |
 
 : Assembly and annotation {tbl-colwidths="[38,62]"}
-
----
 
 ## References {.unnumbered}
 
